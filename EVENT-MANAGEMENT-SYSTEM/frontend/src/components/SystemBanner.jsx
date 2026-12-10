@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { getHealth } from "../services/api.js";
 
-export default function SystemBanner() {
+export default function SystemBanner({ user }) {
   const [status, setStatus] = useState("Checking");
   const [clock, setClock] = useState(new Date());
 
@@ -29,7 +29,7 @@ export default function SystemBanner() {
     <section className="system-banner">
       <div>
         <span className="eyebrow">YOUR EVENT WORKSPACE</span>
-        <h2>Welcome back, Administrator</h2>
+        <h2>Welcome back, {user?.name || "Administrator"}</h2>
         <p>Here is what's happening with your events today.</p>
       </div>
       <div className="system-meta">

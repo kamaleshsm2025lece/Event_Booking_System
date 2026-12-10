@@ -1,4 +1,5 @@
 import Participant from "../models/Participant.js";
+import Registration from "../models/Registration.js";
 
 export async function getParticipants(req, res) {
   try {
@@ -28,6 +29,7 @@ export async function deleteParticipant(req, res) {
   try {
     const participant = await Participant.findByIdAndDelete(req.params.id);
     if (!participant) return res.status(404).json({ message: "Participant not found" });
+    await Registration.deleteMany({ participant: participant._id });
     res.json({ message: "Participant deleted successfully" });
   } catch {
     res.status(400).json({ message: "Invalid participant ID" });

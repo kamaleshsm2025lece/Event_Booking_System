@@ -1,6 +1,6 @@
-import { CalendarDays, MapPin, Users, Trash2 } from "lucide-react";
+import { CalendarDays, MapPin, Users, Trash2, Pencil } from "lucide-react";
 
-export default function TaskCard({ event, onDelete }) {
+export default function TaskCard({ event, onDelete, onEdit }) {
   return (
     <article className="event-card">
       <div className="event-card-top">
@@ -14,9 +14,10 @@ export default function TaskCard({ event, onDelete }) {
       <div className="event-detail"><MapPin size={15} /> {event.location}</div>
       <div className="event-detail"><Users size={15} /> {event.capacity} seats</div>
       {event.description && <p className="event-description">{event.description}</p>}
-      <button className="delete-link" onClick={() => onDelete(event._id)}>
-        <Trash2 size={15} /> Delete event
-      </button>
+      <div className="card-actions">
+        <button className="edit-link" onClick={() => onEdit(event)}><Pencil size={15} /> Edit</button>
+        <button className="delete-link" onClick={() => onDelete(event._id)}><Trash2 size={15} /> Delete</button>
+      </div>
     </article>
   );
 }

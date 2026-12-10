@@ -1,28 +1,27 @@
 import express from "express";
 import cors from "cors";
 import dotenv from "dotenv";
-import mongoose from "mongoose";
 import connectDB from "./config/db.js";
-import eventRoutes from "./routes/eventRoutes.js";
-import participantRoutes from "./routes/participantRoutes.js";
+
+import apiRouter from "./api/api.js";
 
 dotenv.config();
 
 const app = express();
-app.use(cors({ origin: process.env.CLIENT_URL || "http://localhost:5173" }));
+app.use(cors({ origin: ["http://localhost:5173", "http://localhost:5174"] }));
 app.use(express.json());
 
-app.get("/api/health", (req, res) => {
+app.get("/", (req, res) => {
   res.json({
-    success: true,
-    service: "Event Management System",
-    status: "healthy",
-    database: mongoose.connection.readyState === 1 ? "connected" : "disconnected"
+    service: "EventHub API",
+    status: "running",
+    health: "GET /api/health",
+    adminLogin: "POST /api/auth/login",
+    message: "Open the frontend at http://localhost:5173 to use the event management app."
   });
 });
 
-app.use("/api/events", eventRoutes);
-app.use("/api/participants", participantRoutes);
+app.use("/api", apiRouter);
 
 app.use((req, res) => res.status(404).json({ message: "API route not found" }));
 

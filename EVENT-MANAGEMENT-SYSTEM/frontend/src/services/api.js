@@ -1,36 +1,75 @@
 const API_BASE = import.meta.env.VITE_API_URL || "http://localhost:5000/api";
 
-async function request(path, options = {}) {
-  const response = await fetch(`${API_BASE}${path}`, {
-    ...options,
-    headers: {
-      ...(options.body ? { "Content-Type": "application/json" } : {}),
-      ...options.headers
-    }
-  });
+export const getToken = () => localStorage.getItem("eventhub-token");
+export const saveToken = (token) => localStorage.setItem("eventhub-token", token);
+export const clearToken = () => localStorage.removeItem("eventhub-token");
 
-  const data = await response.json().catch(() => ({}));
-  if (!response.ok) {
-    throw new Error(data.message || `Request failed (${response.status})`);
+async function request(path, options = {}) {
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), 12000);
+  const token = getToken();
+  try {
+    const response = await fetch(`${API_BASE}${path}`, {
+      ...options,
+      signal: controller.signal,
+      headers: {
+        ...(options.body ? { "Content-Type": "application/json" } : {}),
+        ...(token ? { Authorization: `Bearer ${token}` } : {}),
+        ...options.headers
+      }
+    });
+    const data = await response.json().catch(() => ({}));
+    if (response.status === 401 && token && path !== "/auth/login") {
+      clearToken();
+      window.dispatchEvent(new Event("eventhub:session-expired"));
+    }
+    if (!response.ok) throw new Error(data.message || `Request failed (${response.status})`);
+    return data;
+  } catch (error) {
+    if (error.name === "AbortError") throw new Error("The server took too long to respond. Please try again.");
+    if (error instanceof TypeError) throw new Error("Could not reach the API. Check that the backend is running.");
+    throw error;
+  } finally {
+    clearTimeout(timeout);
   }
-  return data;
 }
 
+const json = (method, value) => ({ method, body: JSON.stringify(value) });
+
+export const login = (credentials) => request("/auth/login", json("POST", credentials));
+export const getMe = () => request("/auth/me");
 export const getHealth = () => request("/health");
 export const getEvents = () => request("/events");
-export const createEvent = (event) => request("/events", {
-  method: "POST",
-  body: JSON.stringify(event)
-});
-export const updateEvent = (id, event) => request(`/events/${id}`, {
-  method: "PUT",
-  body: JSON.stringify(event)
-});
-export const deleteEvent = (id) => request(`/events/${id}`, {
-  method: "DELETE"
-});
+export const createEvent = (event) => request("/events", json("POST", event));
+export const updateEvent = (id, event) => request(`/events/${id}`, json("PUT", event));
+export const deleteEvent = (id) => request(`/events/${id}`, { method: "DELETE" });
 export const getParticipants = () => request("/participants");
-export const createParticipant = (participant) => request("/participants", {
-  method: "POST",
-  body: JSON.stringify(participant)
-});
+export const createParticipant = (participant) => request("/participants", json("POST", participant));
+export const deleteParticipant = (id) => request(`/participants/${id}`, { method: "DELETE" });
+export const getRegistrations = () => request("/registrations");
+export const createRegistration = (registration) => request("/registrations", json("POST", registration));
+export const updateRegistration = (id, patch) => request(`/registrations/${id}`, json("PATCH", patch));
+export const deleteRegistration = (id) => request(`/registrations/${id}`, { method: "DELETE" });
+export const getTasks = () => request("/tasks");
+export const createTask = (task) => request("/tasks", json("POST", task));
+export const updateTask = (id, patch) => request(`/tasks/${id}`, json("PATCH", patch));
+export const deleteTask = (id) => request(`/tasks/${id}`, { method: "DELETE" });
+
+export const getCatalog = (category = "All") => request(`/catalog${category === "All" ? "" : `?category=${encodeURIComponent(category)}`}`);
+export const createPublicReview = (review) => request("/catalog/reviews", json("POST", review));
+export const createPublicBooking = (booking) => request("/bookings", json("POST", booking));
+export const getPublicBooking = (reference) => request(`/bookings/${encodeURIComponent(reference)}`);
+export const payDemoBooking = (reference) => request(`/bookings/${encodeURIComponent(reference)}/demo-payment`, { method: "POST" });
+export const getBookings = () => request("/bookings");
+export const updateBooking = (id, patch) => request(`/bookings/${id}`, json("PATCH", patch));
+export const deleteBooking = (id) => request(`/bookings/${id}`, { method: "DELETE" });
+export const validateDiscount = (code, total) => request("/discounts/validate", json("POST", { code, total }));
+
+const adminPath = (resource) => `/admin/${encodeURIComponent(resource)}`;
+export const getAdminResource = (resource) => request(adminPath(resource));
+export const createAdminRecord = (resource, record) => request(adminPath(resource), json("POST", record));
+export const updateAdminRecord = (resource, id, patch) => request(`${adminPath(resource)}/${id}`, json("PATCH", patch));
+export const deleteAdminRecord = (resource, id) => request(`${adminPath(resource)}/${id}`, { method: "DELETE" });
+export const setAssignmentStatus = (id, status) => request(`/admin/assignments/${id}/status`, json("PATCH", { status }));
+export const getNotificationLogs = () => request("/admin/notifications");
+export const createNotificationPreview = (notification) => request("/admin/notifications/preview", json("POST", notification));
