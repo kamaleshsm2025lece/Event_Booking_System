@@ -46,7 +46,7 @@ npm install
 npm run dev
 ```
 
-Open the Vite URL, usually `http://localhost:5173`. Guests can browse the public catalogue and create demo bookings. Admin sign-in is at `/login`, using the credentials in `backend/.env`.
+Open the Vite URL, usually `https://event-booking-system-seven-red.vercel.app`. Guests can browse the public catalogue and create demo bookings. Admin sign-in is at `/login`, using the credentials in `backend/.env`.
 
 ## Included features
 

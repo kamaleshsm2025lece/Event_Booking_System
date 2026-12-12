@@ -1,10 +1,19 @@
-const API_BASE = import.meta.env.VITE_API_URL || "http://localhost:5000/api";
+const isLocalFrontend = ["localhost", "127.0.0.1"].includes(window.location.hostname);
+const configuredApiUrl = import.meta.env.VITE_API_URL?.trim().replace(/\/+$/, "");
+// const API_BASE = configuredApiUrl
+//   ? (configuredApiUrl.endsWith("/api") ? configuredApiUrl : `${configuredApiUrl}/api`)
+//   : (isLocalFrontend ? `http://${window.location.hostname}:5000/api` : "");
+const API_BASE = 'https://event-booking-system-4b5d.onrender.com/api'
 
 export const getToken = () => localStorage.getItem("eventhub-token");
 export const saveToken = (token) => localStorage.setItem("eventhub-token", token);
 export const clearToken = () => localStorage.removeItem("eventhub-token");
 
 async function request(path, options = {}) {
+  if (!API_BASE) {
+    throw new Error("API URL is not configured. Set VITE_API_URL in Vercel to your Render API URL.");
+  }
+
   const controller = new AbortController();
   const timeout = setTimeout(() => controller.abort(), 12000);
   const token = getToken();
